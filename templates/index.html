@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PhishGuard — Phishing Website Detection Using ML</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+</head>
+<body>
+  <div class="page">
+    <header class="hero">
+      <div class="badge">ML URL Security Analyzer</div>
+      <h1>PhishGuard</h1>
+      <p class="subtitle">
+        Real-time phishing website detection using Random Forest classification and lexical URL feature analysis.
+      </p>
+    </header>
+
+    <main class="container">
+      <section class="card scanner-card">
+        <form id="scan-form" class="scan-form" novalidate>
+          <label for="url-input" class="sr-only">Website URL</label>
+          <input
+            id="url-input"
+            type="url"
+            placeholder="Enter a URL to inspect (e.g., https://github.com or http://paypal-secure-login.tk/verify)"
+            autocomplete="off"
+            required
+          />
+          <button type="submit" id="scan-btn">Analyze URL</button>
+        </form>
+
+        <div class="samples">
+          <span class="samples-label">Try sample URLs:</span>
+          <button type="button" class="sample-chip legit" data-url="https://github.com/scikit-learn/scikit-learn">
+            github.com (Legit)
+          </button>
+          <button type="button" class="sample-chip legit" data-url="https://docs.python.org/3/library/urllib.parse.html">
+            docs.python.org (Legit)
+          </button>
+          <button type="button" class="sample-chip phish" data-url="http://paypal-login-verify.tk/auth/confirm?session=a8f92k10">
+            paypal-login-verify.tk (Phish)
+          </button>
+          <button type="button" class="sample-chip phish" data-url="http://192.168.45.12:8080/microsoft/login/update.html">
+            IP Login URL (Phish)
+          </button>
+        </div>
+
+        <div id="error-banner" class="error-banner hidden" role="alert"></div>
+      </section>
+
+      <section id="result-section" class="card result-card hidden" aria-live="polite">
+        <div class="result-header">
+          <div>
+            <span id="verdict-pill" class="verdict-pill"></span>
+            <h2 id="result-url" class="result-url"></h2>
+          </div>
+          <div class="score-box">
+            <span class="score-label">Phishing Risk</span>
+            <strong id="phish-score" class="score-value">0%</strong>
+          </div>
+        </div>
+
+        <div class="progress-track">
+          <div id="risk-bar" class="progress-fill"></div>
+        </div>
+
+        <div class="meta-row">
+          <span>Confidence: <strong id="confidence-val">—</strong></span>
+          <span>Model: <strong id="model-name">—</strong></span>
+        </div>
+
+        <div class="grid-two">
+          <div>
+            <h3>Detected Risk Signals</h3>
+            <ul id="signals-list" class="signals-list"></ul>
+          </div>
+          <div>
+            <h3>Extracted URL Features</h3>
+            <div class="table-wrap">
+              <table class="features-table">
+                <thead>
+                  <tr>
+                    <th>Feature</th>
+                    <th>Value</th>
+                  </tr>
+                </thead>
+                <tbody id="features-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {% if metrics %}
+      <section class="card metrics-card">
+        <h2>Model Evaluation Summary ({{ metrics.get('primary_model', 'Random Forest') }})</h2>
+        <div class="kpi-grid">
+          <div class="kpi">
+            <span class="kpi-label">Accuracy</span>
+            <strong class="kpi-val">{{ "%.2f"|format(metrics.metrics.accuracy * 100) }}%</strong>
+          </div>
+          <div class="kpi">
+            <span class="kpi-label">Precision</span>
+            <strong class="kpi-val">{{ "%.2f"|format(metrics.metrics.precision * 100) }}%</strong>
+          </div>
+          <div class="kpi">
+            <span class="kpi-label">Recall</span>
+            <strong class="kpi-val">{{ "%.2f"|format(metrics.metrics.recall * 100) }}%</strong>
+          </div>
+          <div class="kpi">
+            <span class="kpi-label">F1 Score</span>
+            <strong class="kpi-val">{{ "%.2f"|format(metrics.metrics.f1_score * 100) }}%</strong>
+          </div>
+          <div class="kpi">
+            <span class="kpi-label">ROC-AUC</span>
+            <strong class="kpi-val">{{ "%.4f"|format(metrics.metrics.roc_auc) }}</strong>
+          </div>
+          <div class="kpi">
+            <span class="kpi-label">Dataset</span>
+            <strong class="kpi-val">{{ metrics.dataset_size }} URLs</strong>
+          </div>
+        </div>
+
+        {% if metrics.feature_importances %}
+        <h3>Top Predictive URL Features</h3>
+        <div class="importance-list">
+          {% for item in metrics.feature_importances[:8] %}
+          <div class="importance-row">
+            <span class="imp-name">{{ item.feature }}</span>
+            <div class="imp-track">
+              <div class="imp-fill" style="width: {{ [item.importance * 400, 100]|min }}%"></div>
+            </div>
+            <span class="imp-val">{{ "%.3f"|format(item.importance) }}</span>
+          </div>
+          {% endfor %}
+        </div>
+        {% endif %}
+      </section>
+      {% endif %}
+    </main>
+  </div>
+
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>
