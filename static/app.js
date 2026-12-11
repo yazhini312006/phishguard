@@ -81,14 +81,23 @@ async function analyzeUrl(url) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ url }),
     });
+    const contentType = response.headers.get("content-type") || "";
+    if (!contentType.includes("application/json")) {
+      showError(
+        `Unexpected response (HTTP ${response.status}). Make sure Flask is running ('python app.py') and open http://127.0.0.1:5000.`
+      );
+      return;
+    }
     const payload = await response.json();
     if (!response.ok) {
-      showError(payload.error || "Unable to analyze URL.");
+      showError(payload.error || `Unable to analyze URL (HTTP ${response.status}).`);
       return;
     }
     renderResult(payload);
   } catch (err) {
-    showError("Network error while contacting the PhishGuard API.");
+    showError(
+      "Could not reach the PhishGuard server. Run 'python app.py' in VS Code and open http://127.0.0.1:5000."
+    );
   } finally {
     scanBtn.disabled = false;
     scanBtn.textContent = "Analyze URL";

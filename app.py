@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import os
+
 from flask import Flask, jsonify, render_template, request
 
 from phishguard.predictor import PhishGuardPredictor
@@ -48,4 +50,10 @@ def create_app(predictor: PhishGuardPredictor | None = None) -> Flask:
 app = create_app()
 
 if __name__ == "__main__":
-    app.run(host="127.0.0.1", port=5000, debug=True)
+    port = int(os.environ.get("PORT", 5000))
+    is_cloud = "PORT" in os.environ
+    app.run(
+        host="0.0.0.0" if is_cloud else "127.0.0.1",
+        port=port,
+        debug=not is_cloud,
+    )
